@@ -18,7 +18,7 @@
     }),
     site: Object.freeze({
       // Used as the redirect target for email confirmation + password reset.
-      // Falls back to current origin so local dev / Netlify previews work too.
+      // Falls back to current origin so local dev / preview deploys work too.
       redirectUrl: function () {
         return window.location.origin + window.location.pathname;
       }

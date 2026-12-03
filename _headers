@@ -1,8 +1,8 @@
 # Cloudflare Pages / Workers Static Assets — HTTP headers config.
 #
-# Direct translation of netlify.toml so the site behaves identically on
-# Cloudflare. Critical: the Permissions-Policy line must allow camera +
-# microphone or the in-app video recorder will fail in production.
+# Critical: the Permissions-Policy line must allow camera + microphone or
+# the in-app video recorder will fail in production.
+#
 
 /*
   X-Content-Type-Options: nosniff

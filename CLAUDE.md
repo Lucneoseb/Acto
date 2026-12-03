@@ -2,14 +2,13 @@
 
 Static web app (vanilla JS, no build step) deployed on **Cloudflare Workers
 Static Assets** at the custom domain **https://acto-theimprostudio.com**
-(legacy URLs `https://acto-theimprostudio.lucneoseb.workers.dev` and
-`https://thriving-trifle-e565e3.netlify.app` may still resolve during the
-migration window).
+(the legacy URL `https://acto-theimprostudio.lucneoseb.workers.dev` may still
+resolve).
 
 Deploy is auto-triggered by every push to `main` via Cloudflare Workers
-Builds — see `wrangler.toml` and `.assetsignore` at the repo root. The
-`netlify.toml` is kept around only for parity reference; the live config
-is `_headers` (read by Cloudflare).
+Builds — see `wrangler.toml` and `.assetsignore` at the repo root. The live
+config is `_headers` (security + cache) and `_redirects` (pretty URLs), both
+read by Cloudflare.
 
 It's a French-language randomizer for theatre improvisation. Auth, per-user
 stats, impro event log, and an admin dashboard all run on **Supabase**
@@ -22,7 +21,6 @@ stats, impro event log, and an admin dashboard all run on **Supabase**
 ├── index.html             — public app shell
 ├── admin.html      — admin dashboard (self-contained; loads config + utils)
 ├── styles.css             — all visual styling for index.html
-├── netlify.toml           — legacy headers config (Netlify, kept for parity)
 ├── wrangler.toml          — Cloudflare Worker Static Assets config (live)
 ├── _headers               — security/cache headers served by Cloudflare
 ├── .assetsignore          — files excluded from Cloudflare upload (.git, etc.)

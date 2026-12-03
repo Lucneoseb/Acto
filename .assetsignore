@@ -37,7 +37,6 @@ Thumbs.db
 README.md
 CLAUDE.md
 build-data.js
-netlify.toml
 wrangler.toml
 .assetsignore
 .gitignore
