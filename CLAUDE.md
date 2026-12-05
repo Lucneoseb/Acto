@@ -244,13 +244,28 @@ panneau distingue avec l'API Permissions :
 
 - **demande fermée ou ignorée** (le cas qui amène ici) — l'état reste
   `prompt`, un nouvel appel REMONTRE la fenêtre : c'est ce que fait le bouton ;
-- **refus mémorisé** (`denied`) — `getUserMedia` échoue sans rien afficher. Le
-  panneau donne alors le chemin exact des réglages pour CE navigateur (iOS,
-  Android, Firefox, Safari, bureau) et un bouton « Recharger la page », qui
-  suffit sur iPhone où le refus ne vaut que pour la page en cours.
+- **refus mémorisé** (`denied`) — `getUserMedia` échoue sans rien afficher, et
+  **recharger n'y change rien**. Seuls les réglages du site rétablissent la
+  chose : remettre « Autoriser », ou **réinitialiser l'autorisation**, ce qui
+  fait revenir la fenêtre au rechargement suivant. Le panneau nomme ce chemin
+  pour CE navigateur (iOS, Android, Firefox, Safari, bureau).
 
 Sans l'API Permissions (vieux Safari, certaines versions de Firefox) on reste
 sur la version optimiste, la bonne dans le doute.
+
+**L'ordre à l'écran n'est pas décoratif.** Première version : le bouton
+« J'ai autorisé — réessayer » en doré et en premier, les étapes repliées sous
+« Le bouton ne change rien ? ». À l'essai sur un refus mémorisé, c'était un
+piège : le seul bouton visible ne pouvait rien faire, et les deux gestes
+annoncés par le texte étaient cachés. Donc — **bloqué** : étapes numérotées et
+visibles AVANT les boutons, « Recharger la page » en action principale (c'est
+leur dernier geste), « Réessayer sans recharger » en second ; **pas bloqué** :
+le bouton suffit, il reste seul et en avant, les étapes repliées. Et l'icône
+de la barre d'adresse n'est jamais appelée « cadenas » tout court : Chrome l'a
+remplacée par deux curseurs, Firefox montre une caméra barrée, et chercher un
+cadenas absent bloque net. Les modes d'emploi sont **une étape par ligne**
+(`
+` dans la traduction), rendues en `<ol>`.
 
 **Reprise automatique.** Quand l'API Permissions répond, le panneau écoute son
 événement `change` : l'utilisateur va autoriser dans les réglages, revient, et
