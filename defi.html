@@ -177,6 +177,7 @@
   <script src="./js/suite/locale-loader.js?v=2026110902"></script>
   <script src="./js/suite/i18n-fr.js?v=2026110902"></script>
   <script src="./js/suite/core.js?v=2026110902"></script>
+  <script src="./js/media-perm.js?v=2026110902"></script>
   <script>
   (function () {
     "use strict";
@@ -502,15 +503,30 @@
       root.querySelector('[data-act="back"]').onclick = renderWelcome;
     }
 
-    function renderCamError() {
+    /* Autorisation manquée : c'est le panneau de js/media-perm.js qui reprend
+       la main, parce qu'un « Réessayer » seul tournait en rond — une demande
+       simplement fermée réapparaît vraiment au clic, un refus mémorisé ne
+       revient jamais et demande les réglages du site, et le panneau sait dire
+       lequel des deux (API Permissions) et repartir tout seul au déblocage.
+       Repli sur l'ancien écran si le module n'est pas chargé. */
+    function renderCamError(err) {
       stopStream();   // guarantee the camera/mic are released on every error path
       recActive = false; releaseImmersive();
+      // Le clic du panneau EST un geste utilisateur : on peut y reprendre le
+      // plein écran. La reprise automatique n'en a pas — tryImmersive échouera
+      // alors sans conséquence, le tournage marche sans.
+      function reprendre() { tryImmersive(); startRealize(); }
+      if (window.actoMediaPerm) {
+        view('<div class="defi-kicker">🎁 ' + esc(t("defiTitle")) + '</div>' +
+          '<div id="defiPermZone"></div>');
+        window.actoMediaPerm.afficher(root.querySelector("#defiPermZone"), { err: err, onRetry: reprendre });
+        return;
+      }
       view('<div class="defi-kicker">🎁 ' + esc(t("defiTitle")) + '</div>' +
         '<h1 class="defi-title">' + esc(t("defiCamDenied")) + '</h1>' +
         '<p class="defi-sub">' + esc(t("defiCamDeniedSub")) + '</p>' +
         '<button type="button" class="suite-btn suite-btn-primary" data-act="retry">↻ ' + esc(t("defiCamRetry")) + '</button>');
-      // Retry is a real click gesture → re-enter fullscreen + orientation lock too.
-      root.querySelector('[data-act="retry"]').onclick = function () { tryImmersive(); startRealize(); };
+      root.querySelector('[data-act="retry"]').onclick = reprendre;
     }
 
     function startRealize() {
@@ -529,11 +545,11 @@
         lancerControleImage();
         listerCameras().then(function () { renderSetup(); });
       }
-      navigator.mediaDevices.getUserMedia({ video: contraintesVideo(memo ? { deviceId: { exact: memo } } : { facingMode: "user" }), audio: true }).then(obtenu, function () {
-        if (!memo) { renderCamError(); return; }
+      navigator.mediaDevices.getUserMedia({ video: contraintesVideo(memo ? { deviceId: { exact: memo } } : { facingMode: "user" }), audio: true }).then(obtenu, function (e1) {
+        if (!memo) { renderCamError(e1); return; }
         // Caméra mémorisée débranchée : on l'oublie et on repart de la frontale.
         try { localStorage.removeItem(CAM_KEY); } catch (e) {}
-        navigator.mediaDevices.getUserMedia({ video: contraintesVideo({ facingMode: "user" }), audio: true }).then(obtenu, function () { renderCamError(); });
+        navigator.mediaDevices.getUserMedia({ video: contraintesVideo({ facingMode: "user" }), audio: true }).then(obtenu, function (e2) { renderCamError(e2); });
       });
     }
 

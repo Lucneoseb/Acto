@@ -3393,9 +3393,7 @@
       }
       recDrawLoop();
     } catch (e) {
-      let hint = "";
-      if (location && location.protocol === "file:") hint = t.recordHttpsHint || "";
-      recShowError((t.recordCamError || "Camera error") + " (" + (e && e.name ? e.name : "Error") + ")", hint);
+      recShowCamError(e);
     }
   }
   function recStopCamera() {
@@ -4723,6 +4721,27 @@
     recShowIdleControls();
   }
   // recResetUI/recHidePreview removed — covered by recShowIdleControls/recHidePreviewPopup
+  /* Caméra/micro refusés : le panneau de js/media-perm.js, dont le bouton
+     REDEMANDE l'autorisation au navigateur — un code d'erreur
+     (« NotAllowedError ») n'a jamais aidé personne à la redonner. Repli sur
+     l'ancien message si le module ou son hôte manque. */
+  let recPermOff = null;
+  function recShowCamError(e) {
+    const t = store.ui;
+    const host = $("#recorderErrorPerm");
+    if (host && window.actoMediaPerm) {
+      recShowError("", "");
+      host.hidden = false;
+      recPermOff = window.actoMediaPerm.afficher(host, {
+        err: e,
+        onRetry: () => { recHideError(); recStartCamera(); }
+      });
+      return;
+    }
+    let hint = "";
+    if (location && location.protocol === "file:") hint = t.recordHttpsHint || "";
+    recShowError((t.recordCamError || "Camera error") + " (" + (e && e.name ? e.name : "Error") + ")", hint);
+  }
   function recShowError(msg, hint) {
     const wrap = $("#recorderError");
     const m = $("#recorderErrorMsg");
@@ -4735,6 +4754,12 @@
   function recHideError() {
     const wrap = $("#recorderError");
     if (wrap) wrap.hidden = true;
+    if (recPermOff) { try { recPermOff(); } catch (e) {} recPermOff = null; }
+    const host = $("#recorderErrorPerm");
+    if (host) { host.hidden = true; host.innerHTML = ""; }
+    // recShowError avait masqué le canvas : sans ça, une tentative réussie
+    // après une erreur donnait un enregistreur vide.
+    if (rec.canvas) rec.canvas.style.display = "";
   }
 
   if (document.readyState === "loading") {

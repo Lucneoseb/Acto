@@ -504,6 +504,8 @@
       <div class="recorder-error" id="recorderError" hidden>
         <p id="recorderErrorMsg"></p>
         <p class="recorder-error-hint" id="recorderErrorHint"></p>
+        <!-- Panneau d'autorisation caméra/micro (js/media-perm.js) -->
+        <div id="recorderErrorPerm" hidden></div>
       </div>
     </div>
   </div>
@@ -815,6 +817,7 @@
        fetch the fresh version without needing Ctrl+Shift+R. -->
   <script src="./js/config.js?v=2026110902"></script>
   <script src="./js/utils.js?v=2026110902"></script>
+  <script src="./js/media-perm.js?v=2026110902"></script>
   <script src="./js/rules.js?v=2026110902"></script>
   <!-- Français en synchrone (repli de t()), langue de l'utilisateur
        chargée à la demande : voir js/suite/locale-loader.js. -->

@@ -1328,6 +1328,7 @@
           '<button class="suite-back" data-act="rec-back">' + esc(t("liveBack")) + '</button>' +
         '</div>' +
         '<div class="rec-msg" id="recMsg" hidden></div>' +
+        '<div id="recPerm" hidden></div>' +
       '</div>';
     redraw = updateRecordInfo;
     recMounted = true;
@@ -1380,16 +1381,35 @@
     if (st) st.textContent = rec ? ("● " + S.formatSec(Math.round((Date.now() - recStartAt) / 1000))) : (recStream ? t("recReady") : "");
   }
 
+  /* Autorisation manquée : le panneau de js/media-perm.js plutôt que la
+     phrase « autorise la caméra puis recharge », qui laissait chercher dans
+     les réglages. Son bouton redemande l'autorisation au navigateur, il
+     explique où la débloquer quand le refus est mémorisé, et la caméra
+     repart d'elle-même dès qu'elle est donnée. */
+  var recPermOff = null;
+  function hideRecPerm() {
+    if (recPermOff) { try { recPermOff(); } catch (e) { /* ignore */ } recPermOff = null; }
+    var el = dRoot && dRoot.querySelector("#recPerm");
+    if (el) { el.hidden = true; el.innerHTML = ""; }
+  }
+  function showRecPerm(err) {
+    var el = dRoot && dRoot.querySelector("#recPerm");
+    if (!el || !window.actoMediaPerm) { showRecMsg(t("recCameraDenied")); return; }
+    showRecMsg("");
+    el.hidden = false;
+    recPermOff = window.actoMediaPerm.afficher(el, { err: err, onRetry: startCamera });
+  }
+
   function startCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showRecMsg(t("recNoCamera")); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showRecPerm(null); return; }
     navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
       // If the user navigated away before the prompt resolved, don't keep the
       // camera/mic alive on an unmounted view — release it immediately.
       if (!recMounted) { stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) { /* ignore */ } }); return; }
       recStream = stream;
       var v = dRoot && dRoot.querySelector("#recVideo"); if (v) v.srcObject = stream;
-      showRecMsg(""); updateRecStatus();
-    }).catch(function () { if (recMounted) showRecMsg(t("recCameraDenied")); });
+      hideRecPerm(); showRecMsg(""); updateRecStatus();
+    }).catch(function (e) { if (recMounted) showRecPerm(e); });
   }
   function stopCamera() {
     // If a take is in progress, let recRecorder.stop() flush + onstop save it
@@ -1448,6 +1468,7 @@
     clearTick();
     if (dTick) { clearInterval(dTick); dTick = null; }
     recMounted = false;          // any late getUserMedia resolve now self-releases
+    hideRecPerm();
     stopCamera();
     var c = chan(); if (c) c.onmessage = null;
     releaseWakeLock();

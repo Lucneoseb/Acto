@@ -46,6 +46,7 @@ stats, impro event log, and an admin dashboard all run on **Supabase**
     ├── auth.js    — Supabase email/password auth (signup, login, profile, account delete)
     ├── app.js     — main app logic (mode/level/theme picker, slot reels, chrono, audience cue, recorder)
     ├── topbar.js  — barre du haut commune (voir « Barre de navigation » ci-dessous)
+    ├── media-perm.js — panneau « autoriser la caméra » des trois écrans qui filment (voir ci-dessous)
     └── impro-tool.js — IMPRO TOOL : minuteur + sifflet + kazoo, en pop-up depuis la barre
 ```
 
@@ -223,6 +224,44 @@ Six choses à savoir avant d'y toucher :
     remesurer, c'est revenir à un sifflet inaudible ou saturé.
   - iOS ne réveille un AudioContext que pendant un geste : `debloquerAudio()`
     est rappelé à chaque clic dans l'outil, sans drapeau qui se verrouille.
+
+## Autorisation caméra / micro (js/media-perm.js)
+
+Le panneau qui s'affiche quand `getUserMedia` échoue, sur les trois écrans qui
+filment : `defi.html` (défi reçu), le filmage d'un direct (`js/suite/live.js`,
+chargé par join.html et welcome.html) et l'enregistreur du match rapide
+(`js/app.js` → quickgame.html). Un fichier autonome, qui injecte sa propre CSS
+(`.acto-perm-*`) pour la raison décrite plus haut à propos d'IMPRO TOOL.
+
+```js
+var detacher = window.actoMediaPerm.afficher(element, { err: e, onRetry: fn });
+```
+
+**Ce qu'une page peut vraiment faire.** Personne ne rouvre la fenêtre
+d'autorisation à volonté : seul un appel à `getUserMedia` la déclenche, et
+seulement si la décision n'est pas déjà mémorisée. D'où deux cas, que le
+panneau distingue avec l'API Permissions :
+
+- **demande fermée ou ignorée** (le cas qui amène ici) — l'état reste
+  `prompt`, un nouvel appel REMONTRE la fenêtre : c'est ce que fait le bouton ;
+- **refus mémorisé** (`denied`) — `getUserMedia` échoue sans rien afficher. Le
+  panneau donne alors le chemin exact des réglages pour CE navigateur (iOS,
+  Android, Firefox, Safari, bureau) et un bouton « Recharger la page », qui
+  suffit sur iPhone où le refus ne vaut que pour la page en cours.
+
+Sans l'API Permissions (vieux Safari, certaines versions de Firefox) on reste
+sur la version optimiste, la bonne dans le doute.
+
+**Reprise automatique.** Quand l'API Permissions répond, le panneau écoute son
+événement `change` : l'utilisateur va autoriser dans les réglages, revient, et
+`onRetry` repart tout seul. On ne rappelle JAMAIS `getUserMedia` à l'aveugle
+pour sonder l'état — ce serait faire surgir une demande que personne n'a
+demandée au retour sur l'onglet.
+
+Un seul panneau vit à la fois : `afficher()` détache le précédent, et le
+guetteur se détache aussi quand son hôte quitte le DOM. Traductions : les
+clefs `perm*` de `js/suite/i18n.js`, avec le français en repli dans le module
+(il doit marcher sur une page qui n'a pas chargé le dictionnaire du Studio).
 
 ## Gotchas
 
